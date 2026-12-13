@@ -19,7 +19,6 @@ Each pipeline compiles a schema once and caches the result in a `WeakMap`.
 > [!WARNING]
 > Do not create a schema inline inside a function, request handler, or loop.
 > Built-in pipelines cache compiled functions in a `WeakMap` by schema object reference.
-> An inline schema creates a new object reference on each call, misses the cache, and recompiles with `new Function()`.
 > Define each schema once at module scope and pass that reference to the pipeline.
 
 ```ts
