@@ -60,13 +60,13 @@ const valid = Check(User, { name: "Ada", age: 36, role: "admin" });
 
 Available pipelines:
 
-- `Decode(schema, value)` — applies defaults, validates, and decodes codecs. Returns `Result<StaticDecode<T>>`.
-- `Encode(schema, value)` — encodes codecs, applies defaults, and validates. Returns `Result<StaticEncode<T>>`.
-- `Assert(schema, value)` — encodes, applies defaults, validates, and decodes in one pass. Returns `Result<StaticDecode<T>>`.
-- `Parse(schema, value)` — applies defaults, coerces string numbers and booleans, validates, and decodes. Returns `Result<StaticDecode<T>>`.
-- `Check(schema, value)` — validates constraints and returns a boolean.
-- `Default(schema, value)` — applies schema defaults without validation or codecs.
-- `Create(schema)` — passes `undefined` through defaults to build a default instance.
+- `Decode(schema, value)`: applies defaults, validates, and decodes codecs. Returns `Result<StaticDecode<T>>`.
+- `Encode(schema, value)`: encodes codecs, applies defaults, and validates. Returns `Result<StaticEncode<T>>`.
+- `Assert(schema, value)`: encodes, applies defaults, validates, and decodes in one pass. Returns `Result<StaticDecode<T>>`.
+- `Parse(schema, value)`: applies defaults, coerces string numbers and booleans, validates, and decodes. Returns `Result<StaticDecode<T>>`.
+- `Check(schema, value)`: validates constraints and returns a boolean.
+- `Default(schema, value)`: applies schema defaults without validation or codecs.
+- `Create(schema)`: passes `undefined` through defaults to build a default instance.
 
 ### Discriminated Unions
 

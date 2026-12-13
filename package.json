@@ -2,6 +2,7 @@
     "name": "@aelberthcheong/typebox-compiler",
     "version": "0.1.0",
     "description": "JIT schema compiler and validation pipeline for TypeBox",
+    "license": "MIT",
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
@@ -13,7 +14,8 @@
     },
     "files": [
         "dist",
-        "README.md"
+        "README.md",
+        "LICENSE"
     ],
     "sideEffects": false,
     "publishConfig": {
