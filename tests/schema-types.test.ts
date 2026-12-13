@@ -51,7 +51,7 @@ describe("primitive schemas", () => {
         );
     });
 
-    test("throws SyntaxError for unknown string formats at root and nested paths", () => {
+    test("throws TypeError for unknown string formats at root and nested paths", () => {
         expect(() => Check(Type.String({ format: "bogus" }), "x")).toThrow(
             "Unknown format \"bogus\" at 'root'",
         );
@@ -256,9 +256,21 @@ describe("composite schemas", () => {
         expect(Check(Type.Any(), Symbol("x"))).toBe(true);
         expect(Check(Type.Unknown(), { anything: [1, 2] })).toBe(true);
 
-        expect(() => Check(null as unknown as TSchema, "x")).toThrow(SyntaxError);
-        expect(() => Check({ type: "unsupported_custom" } as unknown as TSchema, "x")).toThrow(
-            SyntaxError,
+        expect(() => Check(null as unknown as TSchema, "x")).toThrow(TypeError);
+        expect(() => Check([] as unknown as TSchema, "x")).toThrow(TypeError);
+        expect(() => Check({} as unknown as TSchema, "x")).toThrow(TypeError);
+        expect(() => Check({ port: Type.Integer() } as unknown as TSchema, { port: 3000 })).toThrow(
+            "Unsupported schema at 'root'",
         );
+        expect(() =>
+            Check(Type.Object({ nested: { port: Type.Integer() } as unknown as TSchema }), {
+                nested: { port: 3000 },
+            }),
+        ).toThrow("Unsupported schema at 'nested'");
+        expect(() => Check({ type: "unsupported_custom" } as unknown as TSchema, "x")).toThrow(
+            TypeError,
+        );
+        expect(() => Check(Type.Never(), "x")).toThrow(TypeError);
+        expect(() => Check(Type.BigInt(), 1n)).toThrow(TypeError);
     });
 });

@@ -203,9 +203,9 @@ describe("Pipeline", () => {
 
         try {
             publicWrapper(badSchema, "hello");
-            expect.unreachable("expected SyntaxError");
+            expect.unreachable("expected TypeError");
         } catch (error) {
-            expect(error).toBeInstanceOf(SyntaxError);
+            expect(error).toBeInstanceOf(TypeError);
             expect((error as Error).stack).not.toContain("publicWrapper");
         }
     });

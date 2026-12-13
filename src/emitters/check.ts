@@ -126,19 +126,27 @@ export class CheckEmitter extends Emitter {
     override unknown(c: Context): undefined {
         if (Type.IsAny(c.schema) || Type.IsUnknown(c.schema)) return undefined;
 
-        if (typeof c.schema !== "object" || c.schema === null) {
-            throw new SyntaxError(
-                `Unsupported schema ${c.schema} at '${c.path.join(".") || "root"}': "Pass a TypeBox schema."`,
+        const location = c.path.join(".") || "root";
+
+        if (typeof c.schema !== "object" || c.schema === null || Array.isArray(c.schema)) {
+            throw new TypeError(
+                `Unsupported schema ${c.schema} at '${location}': Pass a TypeBox schema.`,
             );
         }
 
         if ("type" in c.schema && typeof c.schema.type === "string") {
-            throw new SyntaxError(
-                `Unsupported type ${c.schema.type}: "Use a different type, currently unsupported"`,
+            throw new TypeError(
+                `Unsupported type ${c.schema.type} at '${location}': Use a different type, currently unsupported`,
             );
         }
 
-        return undefined;
+        if ("~kind" in c.schema && typeof c.schema["~kind"] === "string") {
+            throw new TypeError(
+                `Unsupported type ${c.schema["~kind"]} at '${location}': Use a different type, currently unsupported`,
+            );
+        }
+
+        throw new TypeError(`Unsupported schema at '${location}': Pass a TypeBox schema.`);
     }
 
     override string(c: Context<TString & TStringOptions>): string {
@@ -146,7 +154,7 @@ export class CheckEmitter extends Emitter {
 
         // Throw early on an unknown format to catch spelling errors.
         if (format !== undefined && !Format.Has(format)) {
-            throw new SyntaxError(`Unknown format "${format}" at '${c.path.join(".") || "root"}'`);
+            throw new TypeError(`Unknown format "${format}" at '${c.path.join(".") || "root"}'`);
         }
 
         const checks = new CheckEmitter.Checks()
