@@ -42,7 +42,7 @@ export class Checks {
      * @param message Error message for a failed condition.
      * @param actual JavaScript expression that the generated code appends to the message.
      */
-    when(predicate: boolean, condition: string, message: string, actual?: string) {
+    when(predicate: boolean, condition: string, message: string, actual?: string): this {
         if (predicate) this.errors.push([condition, message, actual]);
         return this;
     }
@@ -50,7 +50,7 @@ export class Checks {
     /**
      * Yields collected rules in insertion order.
      */
-    *[Symbol.iterator]() {
+    *[Symbol.iterator](): IterableIterator<[condition: string, message: string, actual?: string]> {
         yield* this.errors;
     }
 }
@@ -64,7 +64,7 @@ export class CheckEmitter extends Emitter {
      */
     static Checks = Checks;
 
-    override array(c: Context<TArray & TArrayOptions>) {
+    override array(c: Context<TArray & TArrayOptions>): string {
         const checks = new CheckEmitter.Checks()
             .when(true, "Array.isArray(v)", "expected an array, got ", "typeof v")
             .when(
@@ -86,7 +86,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override object(c: Context<TObject & TObjectOptions>) {
+    override object(c: Context<TObject & TObjectOptions>): string {
         const checks = new CheckEmitter.Checks()
             .when(
                 true,
@@ -107,7 +107,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override tuple(c: Context<TTuple>) {
+    override tuple(c: Context<TTuple>): string {
         const { length } = c.schema.items as TSchema[];
         const checks = new CheckEmitter.Checks()
             .when(true, "Array.isArray(v)", "expected an array, got ", "typeof v")
@@ -116,14 +116,14 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override record(c: Context<TRecord>) {
+    override record(c: Context<TRecord>): string {
         return this.object(c as unknown as Context<TObject & TObjectOptions>);
     }
 
     /**
      * Rejects unsupported schemas so invalid input does not pass without a check.
      */
-    override unknown(c: Context) {
+    override unknown(c: Context): undefined {
         if (Type.IsAny(c.schema) || Type.IsUnknown(c.schema)) return undefined;
 
         if (typeof c.schema !== "object" || c.schema === null) {
@@ -141,7 +141,7 @@ export class CheckEmitter extends Emitter {
         return undefined;
     }
 
-    override string(c: Context<TString & TStringOptions>) {
+    override string(c: Context<TString & TStringOptions>): string {
         const format = "format" in c.schema ? String(c.schema.format) : undefined;
 
         // Throw early on an unknown format to catch spelling errors.
@@ -175,7 +175,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override boolean(c: Context<TBoolean>) {
+    override boolean(c: Context<TBoolean>): string {
         const checks = new CheckEmitter.Checks().when(
             true,
             'typeof v === "boolean"',
@@ -186,7 +186,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override literal(c: Context<TLiteral>) {
+    override literal(c: Context<TLiteral>): string {
         const checks = new CheckEmitter.Checks().when(
             true,
             `v === ${JSON.stringify(c.schema.const)}`,
@@ -196,7 +196,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override enum(c: Context<TEnum>) {
+    override enum(c: Context<TEnum>): string {
         const checks = new CheckEmitter.Checks().when(
             true,
             `${this.register(c.schema.enum)}.includes(v)`,
@@ -211,7 +211,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override null(c: Context<TNull>) {
+    override null(c: Context<TNull>): string {
         const checks = new CheckEmitter.Checks().when(
             true,
             "v === null",
@@ -222,7 +222,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override undefined(c: Context<TUndefined>) {
+    override undefined(c: Context<TUndefined>): string {
         const checks = new CheckEmitter.Checks().when(
             true,
             "v === undefined",
@@ -233,7 +233,7 @@ export class CheckEmitter extends Emitter {
         return this.guard(c, checks);
     }
 
-    override union(c: Context<TUnion>) {
+    override union(c: Context<TUnion>): string | undefined {
         if (isDiscriminatedUnion(c.schema)) {
             const { key, variants } = c.schema["~discriminator"];
             const access = `v[${JSON.stringify(key)}]`;
@@ -256,11 +256,11 @@ export class CheckEmitter extends Emitter {
         return undefined;
     }
 
-    override integer(c: Context<TInteger & TNumberOptions>) {
+    override integer(c: Context<TInteger & TNumberOptions>): string {
         return this.numeric(c, "Number.isInteger", "an integer");
     }
 
-    override number(c: Context<TNumber & TNumberOptions>) {
+    override number(c: Context<TNumber & TNumberOptions>): string {
         return this.numeric(c, "Number.isFinite", "a number");
     }
 
@@ -275,7 +275,7 @@ export class CheckEmitter extends Emitter {
         c: Context<(TNumber | TInteger) & TNumberOptions>,
         isNumeric: string,
         label: string,
-    ) {
+    ): string {
         const checks = new CheckEmitter.Checks()
             .when(true, `${isNumeric}(v)`, `expected ${label}, got `, "typeof v")
             .when(
@@ -312,7 +312,7 @@ export class CheckEmitter extends Emitter {
      *
      * Optional schemas let `undefined` pass without checks.
      */
-    private guard(c: Context, checks: Checks) {
+    private guard(c: Context, checks: Checks): string {
         const $report = this.register(report);
 
         const guards = [...checks].map(([condition, message, actual]) => {

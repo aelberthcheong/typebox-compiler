@@ -7,17 +7,17 @@ import { Emitter } from "./emitter.js";
  * Emits coercion expressions that convert string values to numbers and booleans.
  */
 export class CoerceEmitter extends Emitter {
-    override number(_: Context<TNumber>) {
+    override number(_: Context<TNumber>): string {
         const $coerce = this.register(coerceNumber);
         return `(v => typeof v === "string" ? ${$coerce}(v) : v)`;
     }
 
-    override integer(_: Context<TInteger>) {
+    override integer(_: Context<TInteger>): string {
         const $coerce = this.register(coerceNumber);
         return `(v => typeof v === "string" ? ${$coerce}(v) : v)`;
     }
 
-    override boolean(_: Context<TBoolean>) {
+    override boolean(_: Context<TBoolean>): string {
         return '(v => v === "true" ? true : v === "false" ? false : v)';
     }
 }

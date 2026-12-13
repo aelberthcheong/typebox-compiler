@@ -27,67 +27,67 @@ import { Emitter } from "./emitter.js";
  * Calls factories and clones object defaults at runtime to prevent shared references.
  */
 export class DefaultEmitter extends Emitter {
-    override object(c: Context<TObject>) {
+    override object(c: Context<TObject>): string | undefined {
         return this.apply(c);
     }
 
-    override tuple(c: Context<TTuple>) {
+    override tuple(c: Context<TTuple>): string | undefined {
         return this.apply(c);
     }
 
-    override record(c: Context<TRecord>) {
+    override record(c: Context<TRecord>): string | undefined {
         return this.apply(c);
     }
 
-    override union(c: Context<TUnion>) {
+    override union(c: Context<TUnion>): string | undefined {
         return this.apply(c);
     }
 
-    override intersect(c: Context<TIntersect>) {
+    override intersect(c: Context<TIntersect>): string | undefined {
         return this.apply(c);
     }
 
-    override array(c: Context<TArray>) {
+    override array(c: Context<TArray>): string | undefined {
         return this.apply(c);
     }
 
-    override codec(c: Context<TCodec>) {
+    override codec(c: Context<TCodec>): string | undefined {
         return this.apply(c);
     }
 
-    override string(c: Context<TString>) {
+    override string(c: Context<TString>): string | undefined {
         return this.apply(c);
     }
 
-    override number(c: Context<TNumber>) {
+    override number(c: Context<TNumber>): string | undefined {
         return this.apply(c);
     }
 
-    override integer(c: Context<TInteger>) {
+    override integer(c: Context<TInteger>): string | undefined {
         return this.apply(c);
     }
 
-    override boolean(c: Context<TBoolean>) {
+    override boolean(c: Context<TBoolean>): string | undefined {
         return this.apply(c);
     }
 
-    override literal(c: Context<TLiteral>) {
+    override literal(c: Context<TLiteral>): string | undefined {
         return this.apply(c);
     }
 
-    override enum(c: Context<TEnum>) {
+    override enum(c: Context<TEnum>): string | undefined {
         return this.apply(c);
     }
 
-    override null(c: Context<TNull>) {
+    override null(c: Context<TNull>): string | undefined {
         return this.apply(c);
     }
 
-    override undefined(c: Context<TUndefined>) {
+    override undefined(c: Context<TUndefined>): string | undefined {
         return this.apply(c);
     }
 
-    override unknown(c: Context) {
+    override unknown(c: Context): string | undefined {
         return this.apply(c);
     }
 
@@ -97,7 +97,7 @@ export class DefaultEmitter extends Emitter {
      * Skips optional schemas because `undefined` is valid for them.
      * Calls function defaults and clones object defaults at runtime.
      */
-    private apply(c: Context) {
+    private apply(c: Context): string | undefined {
         if (
             typeof c.schema === "object"
             && c.schema !== null
