@@ -5,14 +5,7 @@ import { DecodeEmitter } from "./emitters/codec.js";
 import type { Emitter, EmitterConstructor } from "./emitters/emitter.js";
 import { StructuralEmitter } from "./emitters/structural.js";
 import { Registry } from "./registry.js";
-import type {
-    CompileOptions,
-    Context,
-    PipelineFunction,
-    Result,
-    Step,
-    TypeboxIssue,
-} from "./types.js";
+import type { Context, PipelineFunction, Result, Step, TypeboxIssue } from "./types.js";
 
 type EmitMethod = (c: Context) => string | undefined;
 
@@ -71,6 +64,14 @@ function kindOf(node: TSchema): keyof Emitter {
     }
 }
 
+export interface CompileOptions {
+    /**
+     * Skips object and array reconstruction and stops on the first issue.
+     * Use this option only when you discard the output data.
+     */
+    check: boolean;
+}
+
 /**
  * Compiles a schema and emitter list into one {@link PipelineFunction}.
  *
@@ -92,28 +93,29 @@ export function Compile(
         (EmitterClass) => new EmitterClass((v) => registry.register(v), traverse),
     );
 
-    const readOnly = options?.readOnly === true;
     for (const emitter of emitters) {
         if (emitter instanceof StructuralEmitter) {
             emitter.validates = emitters.some((other) => other instanceof CheckEmitter);
-            emitter.readOnly = readOnly;
+            emitter.readOnly = options?.check === true;
         }
     }
 
     // Named steps let recursive unions call themselves and prevent closure allocation in loops.
     const open: { id: unknown[]; name: string; used: boolean }[] = [];
-    const definitions: string[] = [];
+    const decl: string[] = [];
     const stepIndex = new Map<string, string>();
     let recCount = 0;
     let stepCount = 0;
 
     function hoist(code: string): string {
         const existing = stepIndex.get(code);
-        if (existing !== undefined) return existing;
+        if (existing !== undefined) {
+            return existing;
+        }
 
         const name = `$s${stepCount++}`;
         stepIndex.set(code, name);
-        definitions.push(`const ${name} = ${code};`);
+        decl.push(`const ${name} = ${code};`);
         return name;
     }
 
@@ -161,7 +163,7 @@ export function Compile(
         if (!code) return undefined;
         if (!entry.used) return hoist(code);
 
-        definitions.push(`const ${entry.name} = ${code};`);
+        decl.push(`const ${entry.name} = ${code};`);
         return entry.name;
     }
 
@@ -191,7 +193,7 @@ export function Compile(
 
     const root = traverse(schema, []) ?? "(v => v)";
 
-    const compiled = new Function(...registry.keys(), `${definitions.join(" ")} return ${root}`)(
+    const compiled = new Function(...registry.keys(), `${decl.join(" ")} return ${root}`)(
         ...registry.values(),
     ) as Step;
 
@@ -210,29 +212,27 @@ export function Compile(
  * Compiles each schema once on first use and reuses the compiled function.
  *
  * @param emitters Emitter classes that define the pipeline phases.
- * @param entry Optional public wrapper function to omit from compile error stack traces.
+ * @param instance Function instance to omit from compile error stack traces.
  * @param options Optional compiler settings.
  */
 export function Pipeline(
     emitters: EmitterConstructor[],
-    entry?: (...args: never[]) => unknown,
+    instance: (...args: never[]) => unknown,
     options?: CompileOptions,
 ): (schema: TSchema, value: unknown) => Result<unknown> {
-    const cache = new WeakMap<TSchema, PipelineFunction>();
+    const memo = new WeakMap<TSchema, PipelineFunction>();
 
-    return function run(schema: TSchema, value: unknown): Result<unknown> {
-        let compiled = cache.get(schema);
-
-        if (!compiled) {
+    return (schema: TSchema, value: unknown): Result<unknown> => {
+        let m = memo.get(schema);
+        if (!m) {
             try {
-                compiled = Compile(schema, emitters, options);
+                m = Compile(schema, emitters, options);
             } catch (error) {
-                if (error instanceof Error) Error.captureStackTrace(error, entry ?? run);
+                Error.captureStackTrace(error as Error, instance);
                 throw error;
             }
-            cache.set(schema, compiled);
+            memo.set(schema, m);
         }
-
-        return compiled(value);
+        return m(value);
     };
 }

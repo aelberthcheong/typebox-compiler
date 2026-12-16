@@ -65,7 +65,7 @@ export function Check<T extends TSchema>(schema: T, value: unknown): boolean {
     return Check[SymbolPipeline](schema, value).success;
 }
 
-Check[SymbolPipeline] = Pipeline([CheckEmitter], Check, { readOnly: true });
+Check[SymbolPipeline] = Pipeline([CheckEmitter], Check, { check: true });
 
 /**
  * Applies defaults, coerces string primitives, validates constraints, and decodes codecs.

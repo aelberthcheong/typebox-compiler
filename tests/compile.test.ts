@@ -146,7 +146,7 @@ describe("Compile", () => {
             { additionalProperties: Type.Integer({ minimum: 0 }) },
         );
 
-        const run = Compile(schema, [CheckEmitter], { readOnly: true });
+        const run = Compile(schema, [CheckEmitter], { check: true });
         const valid = {
             pair: ["ok", 1],
             list: [{ id: 1 }, { id: 2 }],
@@ -181,7 +181,11 @@ describe("Pipeline", () => {
             }
         }
 
-        const run = Pipeline([CountingEmitter, CheckEmitter]);
+        function publicWrapper(schema: TSchema, value: unknown) {
+            return run(schema, value);
+        }
+
+        const run = Pipeline([CountingEmitter, CheckEmitter], publicWrapper);
         const sharedSchema = Type.Object({ id: Type.Integer() });
 
         expect(run(sharedSchema, { id: 1 })).toStrictEqual({ success: true, data: { id: 1 } });

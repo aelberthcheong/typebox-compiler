@@ -10,7 +10,15 @@ import {
     Type,
 } from "typebox";
 import { isDiscriminatedUnion } from "../discriminated-union.js";
-import { checkEntries, entries, firstMatch, identity, merge } from "../runtime.js";
+import {
+    checkEntries,
+    entries,
+    firstMatch,
+    identity,
+    merge,
+    rejectExtra,
+    rejectProperty,
+} from "../runtime.js";
 import type { Context } from "../types.js";
 import { Emitter } from "./emitter.js";
 
@@ -67,6 +75,7 @@ export class StructuralEmitter extends Emitter {
 
     override object(c: Context<TObject & TObjectOptions>) {
         const propEntries = Object.entries(c.schema.properties);
+        const known = Object.keys(c.schema.properties);
 
         if (this.readOnly) {
             const statements: string[] = [];
@@ -80,7 +89,10 @@ export class StructuralEmitter extends Emitter {
                 );
             }
 
-            const restCheck = this.restCheck(c, Object.keys(c.schema.properties), []);
+            const restCheck =
+                this.validates && c.schema.additionalProperties === false
+                    ? `${this.register(rejectExtra)}(v, p, e, ${this.register(new Set(known))}, true);`
+                    : this.restCheck(known, [], this.extraStep(c));
             if (restCheck) statements.push(restCheck);
             if (statements.length === 0) return undefined;
 
@@ -95,7 +107,11 @@ export class StructuralEmitter extends Emitter {
         const optionalStatements: string[] = [];
         let varIndex = 0;
 
-        const rest = this.rest(c, Object.keys(c.schema.properties), []);
+        const reject =
+            this.validates && c.schema.additionalProperties === false
+                ? `${this.register(rejectExtra)}(v, p, e, ${this.register(new Set(known))}, false);`
+                : undefined;
+        const rest = reject ? undefined : this.rest(c, known, []);
         if (rest) literalFields.push(rest);
 
         for (const [key, prop] of propEntries) {
@@ -132,25 +148,32 @@ export class StructuralEmitter extends Emitter {
         }
 
         const literal = `{ ${literalFields.join(", ")} }`;
-        const build =
+        const buildParts =
             optionalStatements.length > 0
-                ? `const o = ${literal}; ${optionalStatements.join(" ")} return o;`
-                : `return ${literal};`;
+                ? [
+                      `const o = ${literal};`,
+                      ...optionalStatements,
+                      ...(reject ? [reject] : []),
+                      "return o;",
+                  ]
+                : [...(reject ? [reject] : []), `return ${literal};`];
 
         return this.block(
             c,
-            `if (typeof v !== "object" || v === null) return v; ${preStatements.join(" ")} ${build}`,
+            `if (typeof v !== "object" || v === null) return v; ${preStatements.join(" ")} ${buildParts.join(" ")}`,
         );
     }
 
     override record(c: Context<TRecord>) {
+        const extra = this.extraStep(c);
+        const id = extra ? this.register(identity) : undefined;
         const patterns = Object.entries(c.schema.patternProperties).flatMap(([pattern, item]) => {
-            const child = this.traverse(item as TSchema, c.path);
+            const child = this.traverse(item as TSchema, c.path) ?? id;
             return child ? [`[${this.register(new RegExp(pattern))}, ${child}]`] : [];
         });
 
         if (this.readOnly) {
-            const restCheck = this.restCheck(c, [], patterns);
+            const restCheck = this.restCheck([], patterns, extra);
             if (!restCheck) return undefined;
             return this.block(
                 c,
@@ -158,7 +181,6 @@ export class StructuralEmitter extends Emitter {
             );
         }
 
-        const extra = this.extraStep(c);
         if (patterns.length === 0 && !extra) {
             return this.block(
                 c,
@@ -234,11 +256,14 @@ export class StructuralEmitter extends Emitter {
     }
 
     /**
-     * Resolves the compiled step for a schema-typed `additionalProperties` option.
+     * Resolves the compiled step for the `additionalProperties` schema option.
      */
     private extraStep(c: Context) {
         const { additionalProperties } = c.schema as TObjectOptions;
-        return typeof additionalProperties === "object"
+        if (additionalProperties === false) {
+            return this.validates ? this.register(rejectProperty) : undefined;
+        }
+        return typeof additionalProperties === "object" && additionalProperties !== null
             ? this.traverse(additionalProperties as TSchema, c.path)
             : undefined;
     }
@@ -261,8 +286,7 @@ export class StructuralEmitter extends Emitter {
     /**
      * Emits in-place validation for undeclared object keys in read-only mode.
      */
-    private restCheck(c: Context, known: string[], patterns: string[]) {
-        const extra = this.extraStep(c);
+    private restCheck(known: string[], patterns: string[], extra?: string) {
         if (patterns.length === 0 && !extra) return undefined;
 
         const args = `v, p, e, ${this.register(known)}, [${patterns.join(", ")}], ${extra ?? "undefined"}`;

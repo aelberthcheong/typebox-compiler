@@ -123,6 +123,34 @@ export const checkEntries = (
 };
 
 /**
+ * Records an issue for a disallowed property key and returns `value`.
+ */
+export const rejectProperty: Step = (value, name, issues) => {
+    report(name, issues, "unexpected property");
+    return value;
+};
+
+/**
+ * Records an issue for each undeclared property key on `value`.
+ * Stops on the first issue when `readOnly` is true.
+ */
+export const rejectExtra = (
+    value: object,
+    name: TypeboxIssue["name"],
+    issues: TypeboxIssue[],
+    known: Set<string>,
+    readOnly: boolean,
+): void => {
+    for (const key of Object.keys(value)) {
+        if (known.has(key)) continue;
+        name.push(key);
+        report(name, issues, "unexpected property");
+        name.pop();
+        if (readOnly) return;
+    }
+};
+
+/**
  * Merges the outputs of intersection members.
  * If an output is not a plain object, returns the last output.
  */

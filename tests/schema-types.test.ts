@@ -1,6 +1,6 @@
 import { type TSchema, Type } from "typebox";
 import { describe, expect, test } from "vitest";
-import { Check, Decode } from "../src/index.js";
+import { Check, Decode, Default, Parse } from "../src/index.js";
 
 describe("primitive schemas", () => {
     test("validates string length, pattern, and built-in formats", () => {
@@ -180,6 +180,56 @@ describe("composite schemas", () => {
             data: { a: "x", b: 123 },
         });
 
+        const strict = Type.Object(
+            { a: Type.String(), b: Type.Optional(Type.Integer()) },
+            { additionalProperties: false },
+        );
+        expect(Decode(strict, { a: "x" })).toStrictEqual({ success: true, data: { a: "x" } });
+        expect(Decode(strict, { a: "x", b: 2 })).toStrictEqual({
+            success: true,
+            data: { a: "x", b: 2 },
+        });
+        expect(Check(strict, { a: "x" })).toBe(true);
+        expect(Check(strict, { a: "x", extra: 1 })).toBe(false);
+        expect(Check(strict, { a: "x", extra: undefined })).toBe(false);
+        expect(Default(strict, { a: "x", extra: 1 })).toStrictEqual({ a: "x" });
+
+        const strictInvalid = Decode(strict, { a: 123, extra1: 1, extra2: undefined });
+        expect(strictInvalid.success).toBe(false);
+        if (!strictInvalid.success) {
+            expect(strictInvalid.issues.map((issue) => issue.name)).toStrictEqual([
+                ["a"],
+                ["extra1"],
+                ["extra2"],
+            ]);
+            expect(strictInvalid.issues[1]?.message).toBe("unexpected property");
+        }
+
+        const emptyStrict = Type.Object({}, { additionalProperties: false });
+        expect(Check(emptyStrict, {})).toBe(true);
+        expect(Check(emptyStrict, { extra: 1 })).toBe(false);
+        expect(Decode(emptyStrict, { extra: 1 }).success).toBe(false);
+
+        const nestedStrict = Type.Object({
+            user: Type.Object({ name: Type.String() }, { additionalProperties: false }),
+        });
+        const nestedInvalid = Parse(nestedStrict, { user: { name: "Ada", role: "admin" } });
+        expect(nestedInvalid.success).toBe(false);
+        if (!nestedInvalid.success) {
+            expect(nestedInvalid.issues).toStrictEqual([
+                { name: ["user", "role"], message: "unexpected property" },
+            ]);
+        }
+
+        const strictUnion = Type.Union([
+            Type.Object({ a: Type.String() }, { additionalProperties: false }),
+            Type.Object({ a: Type.String(), b: Type.Integer() }),
+        ]);
+        expect(Decode(strictUnion, { a: "ok", b: 2 })).toStrictEqual({
+            success: true,
+            data: { a: "ok", b: 2 },
+        });
+
         const typedExtra = Type.Object(
             { a: Type.String() },
             { additionalProperties: Type.Integer({ minimum: 0 }) },
@@ -210,6 +260,28 @@ describe("composite schemas", () => {
         if (!result.success) {
             expect(result.issues[0]?.name).toStrictEqual(["bad"]);
         }
+
+        const strictRecord = Type.Record(Type.Integer(), Type.String(), {
+            additionalProperties: false,
+        });
+        expect(Decode(strictRecord, { 0: "a", 1: "b" })).toStrictEqual({
+            success: true,
+            data: { 0: "a", 1: "b" },
+        });
+        expect(Check(strictRecord, { 0: "a", bad: "b" })).toBe(false);
+        const strictRecordResult = Decode(strictRecord, { 0: "a", bad: "b" });
+        expect(strictRecordResult.success).toBe(false);
+        if (!strictRecordResult.success) {
+            expect(strictRecordResult.issues).toStrictEqual([
+                { name: ["bad"], message: "unexpected property" },
+            ]);
+        }
+
+        const strictAnyRecord = Type.Record(Type.Integer(), Type.Any(), {
+            additionalProperties: false,
+        });
+        expect(Check(strictAnyRecord, { 0: "anything" })).toBe(true);
+        expect(Check(strictAnyRecord, { bad: "anything" })).toBe(false);
     });
 
     test("validates standard unions including fallback when a variant codec throws", () => {

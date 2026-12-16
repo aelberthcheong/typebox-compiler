@@ -1,8 +1,23 @@
 {
     "name": "@aelberthcheong/typebox-compiler",
-    "version": "0.1.0",
-    "description": "JIT schema compiler and validation pipeline for TypeBox",
+    "version": "0.1.2",
     "license": "MIT",
+    "description": "JIT schema compiler and single-pass pipeline for TypeBox",
+    "keywords": [
+        "typebox",
+        "jit",
+        "typescript"
+    ],
+    "private": true,
+    "author": "aelberthcheong",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/aelberthcheong/typebox-compiler"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
@@ -17,31 +32,24 @@
         "README.md",
         "LICENSE"
     ],
-    "sideEffects": false,
-    "publishConfig": {
-        "access": "public"
-    },
+
     "scripts": {
-        "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
         "check": "tsc --noEmit",
         "build": "tsc -p tsconfig.build.json",
         "test": "vitest run",
-        "test:watch": "vitest",
         "bench": "vitest bench --run",
         "lint": "biome check .",
-        "lint:fix": "biome check --write .",
-        "prepublishOnly": "npm run clean && npm run check && npm run lint && npm test && npm run build"
+        "lint:fix": "biome check --write ."
     },
+
     "peerDependencies": {
         "typebox": "^1.0.0"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.9",
         "@types/node": "^26.6.11",
-        "joi": "^18.3.2",
         "typebox": "^1.4.7",
         "typescript": "^7.0.2",
-        "vitest": "^5.1.1",
-        "zod": "^4.6.7"
+        "vitest": "^5.1.1"
     }
 }
